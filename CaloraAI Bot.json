@@ -1,0 +1,1744 @@
+{
+  "name": "CaloraAI Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        5728,
+        2528
+      ],
+      "id": "94f86d2f-f594-42ae-a6b5-1aff4b9032af",
+      "name": "Telegram Trigger",
+      "webhookId": "12a2f2ae-4987-433f-80d3-aa7f2936d48b",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = $input.item.json.message.text || '';\nconst userId = $input.item.json.message.from.id;\nconst chatId = $input.item.json.message.chat.id;\nconst parts = text.trim().split(/\\s+/);\nconst command = parts[0];\nconst isCommand = text.startsWith('/');\nreturn {\n  json: {\n    command: command,\n    userId: userId,\n    chatId: chatId,\n    text: text,\n    args: parts.slice(1),\n    isCommand: isCommand\n  }\n};"
+      },
+      "id": "5d3ea736-0efd-4888-8aa3-f89c2c4ceee2",
+      "name": "Parse Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5920,
+        2528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "is-command-check",
+              "leftValue": "={{$json.isCommand}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6128,
+        2528
+      ],
+      "id": "9487dee2-aa0d-4162-85ee-56f2ce987dce",
+      "name": "Is Command?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/log",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/edit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "/delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        6352,
+        2288
+      ],
+      "id": "a2290295-db78-4c68-868e-5ea89a0aef64",
+      "name": "Route Command"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Command').item.json.chatId }}",
+        "text": "📱 CaloraAI Health Bot Commands:\n\n/log [meal] [calories] - Log a meal\n  Example: /log Pizza 500\n\n/list - Show all logged meals\n\n/edit [number] [meal] [calories] - Edit a meal\n  Example: /edit 1 Salad 300\n\n/delete [number] - Delete a meal\n  Example: /delete 1\n\n/help - Show this message",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6560,
+        2048
+      ],
+      "id": "517f4aa3-1fe5-4c7d-8f87-deaa8cb89c38",
+      "name": "Send Help",
+      "webhookId": "769b7e01-f3d0-44d1-a08d-37fd64126b2c",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const args = $input.item.json.args;\nconst userId = $input.item.json.userId;\nconst chatId = $input.item.json.chatId;\n\nif (args.length < 2) {\n  return { json: { error: true, chatId: chatId, message: '❌ Usage: /log [meal] [calories]\\nExample: /log Pizza 500' } };\n}\n\nconst mealName = args.slice(0, -1).join(' ');\nconst calories = parseInt(args[args.length - 1]);\n\nif (isNaN(calories)) {\n  return { json: { error: true, chatId: chatId, message: '❌ Calories must be a number' } };\n}\n\nreturn { json: { user_id: String(userId), meal_name: mealName, calories: calories, chatId: chatId, error: false } };"
+      },
+      "id": "3005ae32-21c3-4512-8523-240ec5c984f2",
+      "name": "Prepare Log Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6560,
+        2176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "log-error-check",
+              "leftValue": "={{$json.error}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6784,
+        2176
+      ],
+      "id": "32b97f76-4cef-49ff-a85b-a6e4f1ca21fd",
+      "name": "Log Error?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2096
+      ],
+      "id": "2fd04810-116d-4e69-b089-153d2f036c10",
+      "name": "Send Log Error",
+      "webhookId": "1b6fdf20-579c-45e3-9b94-6470792dd2b0",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "meals",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "user_id",
+              "fieldValue": "={{ $json.user_id }}"
+            },
+            {
+              "fieldId": "meal_name",
+              "fieldValue": "={{ $json.meal_name }}"
+            },
+            {
+              "fieldId": "calories",
+              "fieldValue": "={{ $json.calories }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7008,
+        2256
+      ],
+      "id": "6511cec4-570d-4600-bb6f-3b97746ee67f",
+      "name": "Log Meal",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parse Command').item.json.chatId }}",
+        "text": "=✅ Meal logged: {{ $('Prepare Log Data').item.json.meal_name }} ({{ $('Prepare Log Data').item.json.calories }} cal)",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7232,
+        2256
+      ],
+      "id": "6e53dd10-e515-46a6-a74b-2e26ca53980a",
+      "name": "Reply Log Success",
+      "webhookId": "58f75e4c-55f5-4660-a856-93884842237f",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "meals",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse Command').item.json.userId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6560,
+        2352
+      ],
+      "id": "2eca0aa4-7b46-45c3-9462-d073cea3bfa6",
+      "name": "List Meals",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const meals = $input.all();\nconst chatId = $('Parse Command').item.json.chatId;\n\nif (meals.length === 0 || !meals[0].json.id) {\n  return [{ json: { chatId: chatId, message: '📋 No meals logged yet.\\n\\nUse /log [meal] [calories] to get started!' } }];\n}\n\nlet message = '📋 Your logged meals:\\n\\n';\nmeals.forEach((item, index) => {\n  const meal = item.json;\n  const date = new Date(meal.logged_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });\n  message += `${index + 1}. ${meal.meal_name} (${meal.calories} cal)\\n`;\n  message += `   🕐 ${date}\\n\\n`;\n});\n\nmessage += '💡 Use number with /edit and /delete\\nExample: /delete 1';\n\nreturn [{ json: { chatId: chatId, message: message } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6784,
+        2352
+      ],
+      "id": "fa2a04cb-f534-4843-9265-c7d8ee85c186",
+      "name": "Format Meal List"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2352
+      ],
+      "id": "8beacd8b-3620-457d-8322-fa44e8ca4a9d",
+      "name": "Reply Meal List",
+      "webhookId": "cb96791c-5266-4d21-981c-da230fe2ce90",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const args = $input.item.json.args;\nconst userId = $input.item.json.userId;\nconst chatId = $input.item.json.chatId;\n\nif (args.length < 3) {\n  return { json: { error: true, chatId: chatId, message: '❌ Usage: /edit [number] [new meal] [new calories]\\nExample: /edit 1 Salad 300\\n\\nUse /list to see meal numbers.' } };\n}\n\nconst mealIndex = parseInt(args[0]) - 1;\nconst newMealName = args.slice(1, -1).join(' ');\nconst newCalories = parseInt(args[args.length - 1]);\n\nif (isNaN(mealIndex) || isNaN(newCalories)) {\n  return { json: { error: true, chatId: chatId, message: '❌ Number and calories must be numeric' } };\n}\n\nreturn { json: { mealIndex: mealIndex, meal_name: newMealName, calories: newCalories, chatId: chatId, userId: String(userId), error: false } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6560,
+        2496
+      ],
+      "id": "e0c5b179-39ff-4e95-9efd-c745a8c242ca",
+      "name": "Prepare Edit Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "edit-error-check",
+              "leftValue": "={{$json.error}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6784,
+        2496
+      ],
+      "id": "4c293527-4a56-4d0f-87b4-30c572de82a9",
+      "name": "Edit Error?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2416
+      ],
+      "id": "bc909fae-5826-4e6c-b0fe-a18b828ff39b",
+      "name": "Send Edit Error",
+      "webhookId": "42296248-345f-44ef-b16c-235a4a9ffb8a",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "meals",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Edit Data').item.json.userId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7008,
+        2560
+      ],
+      "id": "9239e1d1-36f6-45a6-826d-16c755e57262",
+      "name": "Fetch Meals For Edit",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const meals = $input.all();\nconst mealIndex = $('Prepare Edit Data').item.json.mealIndex;\nconst editData = $('Prepare Edit Data').item.json;\n\nif (mealIndex < 0 || mealIndex >= meals.length) {\n  return [{ json: { error: true, chatId: editData.chatId, message: `❌ Meal #${mealIndex + 1} not found. Use /list to see your meals.` } }];\n}\n\nconst targetMeal = meals[mealIndex].json;\nreturn [{ json: { id: targetMeal.id, meal_name: editData.meal_name, calories: editData.calories, chatId: editData.chatId, error: false } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7232,
+        2560
+      ],
+      "id": "c9cea774-5556-487c-b40f-ca1e3859b2e2",
+      "name": "Resolve Edit Index"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "meals",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "meal_name",
+              "fieldValue": "={{ $json.meal_name }}"
+            },
+            {
+              "fieldId": "calories",
+              "fieldValue": "={{ $json.calories }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7440,
+        2560
+      ],
+      "id": "d07374cd-4510-47f6-8c04-004926701c16",
+      "name": "Edit Meal",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Edit Data').item.json.chatId }}",
+        "text": "✅ Meal updated successfully!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7664,
+        2560
+      ],
+      "id": "b7ab1945-2ce8-4e94-889d-e9c044701916",
+      "name": "Reply Edit Success",
+      "webhookId": "19d5a4c7-ebb4-4bb4-b99d-1b2550db945c",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const args = $input.item.json.args;\nconst userId = $input.item.json.userId;\nconst chatId = $input.item.json.chatId;\n\nif (args.length < 1) {\n  return { json: { error: true, chatId: chatId, message: '❌ Usage: /delete [number]\\nExample: /delete 1\\n\\nUse /list to see meal numbers.' } };\n}\n\nconst mealIndex = parseInt(args[0]) - 1;\n\nif (isNaN(mealIndex)) {\n  return { json: { error: true, chatId: chatId, message: '❌ Number must be numeric' } };\n}\n\nreturn { json: { mealIndex: mealIndex, chatId: chatId, userId: String(userId), error: false } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6560,
+        2656
+      ],
+      "id": "62a56486-640d-4632-ae45-7c83e51eee47",
+      "name": "Prepare Delete Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "delete-error-check",
+              "leftValue": "={{$json.error}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6784,
+        2656
+      ],
+      "id": "3baa8497-74a2-4695-b387-19a16346b078",
+      "name": "Delete Error?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2576
+      ],
+      "id": "ed11249d-6bd5-4653-b485-922ce4e427c4",
+      "name": "Send Delete Error",
+      "webhookId": "a07c9ef9-e6bd-4424-98b0-427430f9bd1d",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "meals",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare Delete Data').item.json.userId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7008,
+        2736
+      ],
+      "id": "2549de31-206d-437a-9fc0-4e7845760ef1",
+      "name": "Fetch Meals For Delete",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const meals = $input.all();\nconst deleteData = $('Prepare Delete Data').item.json;\nconst mealIndex = deleteData.mealIndex;\n\nif (mealIndex < 0 || mealIndex >= meals.length) {\n  return [{ json: { error: true, chatId: deleteData.chatId, message: `❌ Meal #${mealIndex + 1} not found. Use /list to see your meals.` } }];\n}\n\nconst targetMeal = meals[mealIndex].json;\nreturn [{ json: { id: targetMeal.id, meal_name: targetMeal.meal_name, chatId: deleteData.chatId, error: false } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7232,
+        2736
+      ],
+      "id": "2285c002-4774-48a8-a6c3-b1f61c0ead67",
+      "name": "Resolve Delete Index"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "meals",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7440,
+        2736
+      ],
+      "id": "9eb73374-8251-4d6c-b0b7-79d0ff52c0bc",
+      "name": "Delete Meal",
+      "credentials": {
+        "supabaseApi": {
+          "id": "umUWlF34QNoZ5t2o",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Delete Data').item.json.chatId }}",
+        "text": "✅ Meal deleted successfully!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7664,
+        2736
+      ],
+      "id": "048659e0-04e3-4e5b-a13f-7beadb56f2b8",
+      "name": "Reply Delete Success",
+      "webhookId": "63481909-13cb-484a-a822-4e5db9e996c4",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://xytlerdkojejlqlvyych.supabase.co/rest/v1/ab_assignments?user_id=eq.{{$('Telegram Trigger').item.json.message.from.id}}&select=*",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6352,
+        2768
+      ],
+      "id": "7472a50e-5c0d-4d5e-bc89-e457fd9397ef",
+      "name": "Check User Exists",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "user-exists-check",
+              "leftValue": "={{$json.user_id}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        6560,
+        2768
+      ],
+      "id": "663cb779-d865-48aa-8f21-02bbd789da0c",
+      "name": "If1 - User Exists?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.onboarding_step}}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "step0"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.onboarding_step}}",
+                    "rightValue": 1,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "step1"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.onboarding_step}}",
+                    "rightValue": 2,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "step2"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.onboarding_step}}",
+                    "rightValue": 3,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "step3"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        6784,
+        2768
+      ],
+      "id": "e86f4d95-becb-48d4-8149-fb3beae03c9f",
+      "name": "Check Onboarding Step"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "👋 Welcome! Let's get you set up in 3 quick steps.\n\nStep 1: What's your main health goal? Reply with:\n1 - Lose weight\n2 - Build muscle\n3 - Eat healthier",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2672
+      ],
+      "id": "7b223555-ae4e-4e7c-8c63-d18a73554c33",
+      "name": "Send Step 1",
+      "webhookId": "e6dc83c4-836f-40bf-a26b-81d76c10995d",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://xytlerdkojejlqlvyych.supabase.co/rest/v1/ab_assignments?user_id=eq.{{ $('Telegram Trigger').item.json.message.from.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"onboarding_step\": 1 }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7232,
+        2672
+      ],
+      "id": "6827a031-d62f-48be-a2e2-bd90372e24f3",
+      "name": "Update to Step 1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Great! Step 2: How active are you?\n\n1 - Sedentary (little or no exercise)\n2 - Lightly active (1-3 days/week)\n3 - Moderately active (3-5 days/week)\n4 - Very active (6-7 days/week)",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2800
+      ],
+      "id": "ba6999b0-571b-4fc0-b63a-3027f1a32834",
+      "name": "Send Step 2",
+      "webhookId": "d1dd06bd-7f73-44bb-9691-9f4404bbbc7a",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://xytlerdkojejlqlvyych.supabase.co/rest/v1/ab_assignments?user_id=eq.{{ $('Telegram Trigger').item.json.message.from.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"onboarding_step\": 2 }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7232,
+        2800
+      ],
+      "id": "e5e82fa0-09e0-4886-863e-ce6303979192",
+      "name": "Update to Step 2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Almost done! Step 3: What's your target daily calorie intake?\n\nReply with a number (e.g., 2000)",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7008,
+        2912
+      ],
+      "id": "afbe234d-8de1-4ee0-984f-d7ab7c5dc5de",
+      "name": "Send Step 3",
+      "webhookId": "79a16a09-bf60-49fc-9d7b-ea5c67356dfb",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://xytlerdkojejlqlvyych.supabase.co/rest/v1/ab_assignments?user_id=eq.{{ $('Telegram Trigger').item.json.message.from.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"onboarding_step\": 3 }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7232,
+        2912
+      ],
+      "id": "045892d1-c84b-4ccb-a7a2-72569af098d0",
+      "name": "Update to Step 3"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "🎉 Onboarding complete! You're all set up.\n\nYou can now start tracking your meals:\n\n/log [meal] [calories] - Log a meal\n/list - View your meals\n/help - See all commands",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7232,
+        3040
+      ],
+      "id": "f0d1c926-bd04-4028-a495-955309a5fa8d",
+      "name": "Send Complete",
+      "webhookId": "5437d952-d406-4b75-a0e4-9e61696796d7",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://statsigapi.net/v1/get_config",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "statsig-api-key",
+              "value": "secret-567YPbgRBHzGtpHlmWR6BqszeRcqPSnxwtdWyrGOlZw"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"user\": {\n    \"userID\": \"{{$('Telegram Trigger').item.json.message.from.id}}\"\n  },\n  \"configName\": \"onboarding_ab_test\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6784,
+        3152
+      ],
+      "id": "7b08bb6c-1691-4cda-95fb-6fc0493da11e",
+      "name": "Statsig Get Config"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://xytlerdkojejlqlvyych.supabase.co/rest/v1/ab_assignments?on_conflict=user_id",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"user_id\": \"{{$('Telegram Trigger').item.json.message.from.id}}\",\n  \"username\": \"{{$('Telegram Trigger').item.json.message.from.username}}\",\n  \"group_name\": \"{{$('Statsig Get Config').item.json.group_name}}\",\n  \"onboarding_step\": 0\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7008,
+        3152
+      ],
+      "id": "28c1bc02-2ecd-4966-9dd0-fdda7e6b16d5",
+      "name": "Create AB Assignment"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "control-vs-test",
+              "leftValue": "={{$('Statsig Get Config').item.json.group_name}}",
+              "rightValue": "Control",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        7232,
+        3152
+      ],
+      "id": "84bddb0a-9f7e-48e8-bdb6-64760de29bd5",
+      "name": "If - Control or Test?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "👋 Welcome to CaloraAI! I'm here to help you track your meals and reach your health goals.\n\nUse /help to see what I can do.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7440,
+        3072
+      ],
+      "id": "129c145d-b59d-4f54-b9d7-43822869a9b6",
+      "name": "Send Control Welcome",
+      "webhookId": "1ccca487-5b1a-49ca-a648-86824442463d",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "👋 Welcome! Let's get you set up in 3 quick steps.\n\nStep 1: What's your main health goal? Reply with:\n1 - Lose weight\n2 - Build muscle\n3 - Eat healthier",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        7440,
+        3216
+      ],
+      "id": "093b86a6-7f7b-44df-aa5c-ae75323be80c",
+      "name": "Send Test Welcome",
+      "webhookId": "73f32a44-78d3-4b27-bdb7-43b17c49ec7d",
+      "credentials": {
+        "telegramApi": {
+          "id": "p3JMs6dlMiFcWERn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://xytlerdkojejlqlvyych.supabase.co/rest/v1/events",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5dGxlcmRrb2plamxxbHZ5eWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5Njg0MzgsImV4cCI6MjA5MDU0NDQzOH0.oc7RIrhs2ODPK3CDVYRDfcBL9lbN8I1G_cNsUuw3hgo"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"user_id\": \"{{$('Telegram Trigger').item.json.message.from.id}}\",\n  \"event_name\": \"assigned_to_group\",\n  \"group_name\": \"{{$('Statsig Get Config').item.json.group_name}}\",\n  \"metadata\": {\n    \"username\": \"{{$('Telegram Trigger').item.json.message.from.username}}\",\n    \"first_name\": \"{{$('Telegram Trigger').item.json.message.from.first_name}}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7664,
+        3152
+      ],
+      "id": "13eadfbf-0158-44c3-b047-f768b790c64a",
+      "name": "Log AB Event"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Command": {
+      "main": [
+        [
+          {
+            "node": "Is Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Command?": {
+      "main": [
+        [
+          {
+            "node": "Route Command",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check User Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Command": {
+      "main": [
+        [
+          {
+            "node": "Prepare Log Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "List Meals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Edit Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Delete Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Log Data": {
+      "main": [
+        [
+          {
+            "node": "Log Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error?": {
+      "main": [
+        [
+          {
+            "node": "Send Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Meal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Meal": {
+      "main": [
+        [
+          {
+            "node": "Reply Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Meals": {
+      "main": [
+        [
+          {
+            "node": "Format Meal List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Meal List": {
+      "main": [
+        [
+          {
+            "node": "Reply Meal List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Edit Data": {
+      "main": [
+        [
+          {
+            "node": "Edit Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Error?": {
+      "main": [
+        [
+          {
+            "node": "Send Edit Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Meals For Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Meals For Edit": {
+      "main": [
+        [
+          {
+            "node": "Resolve Edit Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Edit Index": {
+      "main": [
+        [
+          {
+            "node": "Edit Meal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Meal": {
+      "main": [
+        [
+          {
+            "node": "Reply Edit Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Delete Data": {
+      "main": [
+        [
+          {
+            "node": "Delete Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Error?": {
+      "main": [
+        [
+          {
+            "node": "Send Delete Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Meals For Delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Meals For Delete": {
+      "main": [
+        [
+          {
+            "node": "Resolve Delete Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Delete Index": {
+      "main": [
+        [
+          {
+            "node": "Delete Meal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Meal": {
+      "main": [
+        [
+          {
+            "node": "Reply Delete Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check User Exists": {
+      "main": [
+        [
+          {
+            "node": "If1 - User Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1 - User Exists?": {
+      "main": [
+        [
+          {
+            "node": "Check Onboarding Step",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Statsig Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Onboarding Step": {
+      "main": [
+        [
+          {
+            "node": "Send Step 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Step 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Step 3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Step 1": {
+      "main": [
+        [
+          {
+            "node": "Update to Step 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Step 2": {
+      "main": [
+        [
+          {
+            "node": "Update to Step 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Step 3": {
+      "main": [
+        [
+          {
+            "node": "Update to Step 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update to Step 3": {
+      "main": [
+        [
+          {
+            "node": "Send Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Statsig Get Config": {
+      "main": [
+        [
+          {
+            "node": "Create AB Assignment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create AB Assignment": {
+      "main": [
+        [
+          {
+            "node": "If - Control or Test?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Control or Test?": {
+      "main": [
+        [
+          {
+            "node": "Send Control Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Test Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Control Welcome": {
+      "main": [
+        [
+          {
+            "node": "Log AB Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Test Welcome": {
+      "main": [
+        [
+          {
+            "node": "Log AB Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "a3a1b61c-aa56-40e6-90cc-ae360d595cd2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d72e102424e6e2e5a729650d8c136f460ec564ea0dda07fa3d7b24b8a0aba6e1"
+  },
+  "id": "H62ptt1X2hdqjQz8",
+  "tags": []
+}
